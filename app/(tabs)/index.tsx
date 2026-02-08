@@ -1,98 +1,106 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { useCallback, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+} from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { runTransferPipeline } from '@/src/transfer/autoTransfer';
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [status, setStatus] = useState<{
+    place: string | null;
+    device: string | null;
+    transferred: boolean;
+    error: string | null;
+    loading: boolean;
+  }>({ place: null, device: null, transferred: false, error: null, loading: false });
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
+  const run = useCallback(async () => {
+    setStatus((s) => ({ ...s, loading: true, error: null }));
+    try {
+      const result = await runTransferPipeline({ force: true });
+      setStatus({
+        place: result.place?.name ?? null,
+        device: result.device?.name ?? null,
+        transferred: result.transferred,
+        error: null,
+        loading: false,
+      });
+    } catch (e) {
+      setStatus((s) => ({
+        ...s,
+        loading: false,
+        error: e instanceof Error ? e.message : String(e),
+      }));
+    }
+  }, []);
+
+  return (
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.content}
+      refreshControl={
+        <RefreshControl refreshing={status.loading} onRefresh={run} />
+      }>
+      <ThemedView style={styles.block}>
+        <ThemedText type="title">AutoShift</ThemedText>
+        <ThemedText style={styles.subtitle}>
+          Current place and device are resolved from WiFi and location. Pull to refresh or tap below.
         </ThemedText>
       </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
+      <ThemedView style={styles.block}>
+        {status.loading ? (
+          <ActivityIndicator size="small" style={styles.loader} />
+        ) : (
+          <>
+            <ThemedText style={styles.label}>Current place</ThemedText>
+            <ThemedText type="defaultSemiBold">
+              {status.place ?? '—'}
+            </ThemedText>
+            <ThemedText style={styles.label}>Device</ThemedText>
+            <ThemedText type="defaultSemiBold">
+              {status.device ?? '—'}
+            </ThemedText>
+            {status.transferred && (
+              <ThemedText style={styles.success}>Playback transferred.</ThemedText>
+            )}
+            {status.error && (
+              <ThemedText style={styles.error}>{status.error}</ThemedText>
+            )}
+          </>
+        )}
+        <Pressable
+          onPress={run}
+          disabled={status.loading}
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}>
+          <ThemedText style={styles.buttonText}>Refresh & transfer</ThemedText>
+        </Pressable>
       </ThemedView>
-    </ParallaxScrollView>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
+  scroll: { flex: 1 },
+  content: { padding: 20, paddingBottom: 40 },
+  block: { marginBottom: 24 },
+  subtitle: { marginTop: 8, opacity: 0.9 },
+  label: { marginTop: 12, marginBottom: 4, fontSize: 14, opacity: 0.8 },
+  loader: { marginVertical: 16 },
+  success: { marginTop: 12, color: '#0a7ea4' },
+  error: { marginTop: 12, color: '#c00' },
+  button: {
+    marginTop: 20,
+    backgroundColor: '#0a7ea4',
+    padding: 14,
+    borderRadius: 10,
     alignItems: 'center',
-    gap: 8,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
+  buttonPressed: { opacity: 0.85 },
+  buttonText: { color: '#fff', fontWeight: '600' },
 });

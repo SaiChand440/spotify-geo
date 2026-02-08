@@ -5,11 +5,16 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "spotifygeo",
+    "scheme": "spotify-autoshift",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+       "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Used to detect when you enter or leave a place so playback can switch to the right device.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Used in the background to switch playback when you arrive or leave a place.",
+        "NSLocationAlwaysUsageDescription": "Used in the background to switch playback when you arrive or leave a place."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +24,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.saichand440.spotifygeo"
     },
     "web": {
       "output": "static",
@@ -27,6 +33,15 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Used to detect when you enter or leave a place so playback can switch to the right device.",
+          "locationAlwaysAndWhenInUsePermission": "Used in the background to switch playback when you arrive or leave a place.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -43,6 +58,14 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "71d85954-f893-4d42-a455-6e81431cf038"
+      },
+      "spotifyClientId": "cb34bda0c2664899b2a617c036cb0ba8"
+    },
+    "owner": "saichand440"
   }
 }
