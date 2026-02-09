@@ -9,12 +9,13 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-       "supportsTablet": true,
+      "supportsTablet": true,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Used to detect when you enter or leave a place so playback can switch to the right device.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Used in the background to switch playback when you arrive or leave a place.",
         "NSLocationAlwaysUsageDescription": "Used in the background to switch playback when you arrive or leave a place."
-      }
+      },
+      "bundleIdentifier": "com.saichand440.spotifygeo"
     },
     "android": {
       "adaptiveIcon": {
@@ -25,7 +26,14 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.saichand440.spotifygeo"
+      "package": "com.saichand440.spotifygeo",
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION"
+      ]
     },
     "web": {
       "output": "static",

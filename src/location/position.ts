@@ -18,6 +18,7 @@ export async function requestBackgroundLocationPermission(): Promise<boolean> {
 export async function getLastKnownPosition(): Promise<Coords | null> {
   try {
     const loc = await Location.getLastKnownPositionAsync();
+    console.log('last known position', loc);
     return loc ? { latitude: loc.coords.latitude, longitude: loc.coords.longitude } : null;
   } catch {
     return null;

@@ -1,15 +1,22 @@
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { StyleSheet, Pressable } from 'react-native';
+import { StyleSheet, Pressable, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useThemeColor } from '@/hooks/use-theme-color';
 import { launchAuth } from '@/src/spotify/auth';
 import { useAuth } from '@/src/spotify/auth-context';
+
+const SPOTIFY_GREEN = '#1DB954';
 
 export default function LoginScreen() {
   const router = useRouter();
   const { isLoggedIn } = useAuth();
+  const colorScheme = useColorScheme();
+  const textSecondary = useThemeColor({}, 'textSecondary');
 
   useEffect(() => {
     if (isLoggedIn) router.replace('/(tabs)');
@@ -24,16 +31,25 @@ export default function LoginScreen() {
   }
 
   return (
-    <ThemedView style={styles.container}>
-      <ThemedText type="title" style={styles.title}>
-        Spotify AutoShift
-      </ThemedText>
-      <ThemedText style={styles.subtitle}>
-        Sign in with Spotify to switch playback by place (WiFi & geofence).
-      </ThemedText>
+    <ThemedView
+      style={[
+        styles.container,
+        { backgroundColor: Colors[colorScheme ?? 'light'].background },
+      ]}>
+      <View style={styles.hero}>
+        <ThemedText type="title" style={styles.title}>
+          Spotify AutoShift
+        </ThemedText>
+        <ThemedText style={[styles.subtitle, { color: textSecondary }]}>
+          Sign in with Spotify to switch playback by place using WiFi and geofence.
+        </ThemedText>
+      </View>
       <Pressable
         onPress={handleLogin}
-        style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}>
+        style={({ pressed }) => [
+          styles.button,
+          pressed && styles.buttonPressed,
+        ]}>
         <ThemedText style={styles.buttonText}>Log in with Spotify</ThemedText>
       </Pressable>
     </ThemedView>
@@ -45,26 +61,28 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: Spacing.xxl,
   },
+  hero: { marginBottom: Spacing.xxxl, alignItems: 'center', paddingHorizontal: Spacing.lg },
   title: {
-    marginBottom: 12,
     textAlign: 'center',
+    marginBottom: Spacing.lg,
+    letterSpacing: -0.5,
   },
   subtitle: {
     textAlign: 'center',
-    marginBottom: 32,
-    paddingHorizontal: 16,
+    fontSize: 16,
+    lineHeight: 24,
   },
   button: {
-    backgroundColor: '#1DB954',
-    paddingVertical: 14,
-    paddingHorizontal: 28,
-    borderRadius: 24,
+    backgroundColor: SPOTIFY_GREEN,
+    paddingVertical: 16,
+    paddingHorizontal: 32,
+    borderRadius: Radius.full,
+    minWidth: 240,
+    alignItems: 'center',
   },
-  buttonPressed: {
-    opacity: 0.85,
-  },
+  buttonPressed: { opacity: 0.88 },
   buttonText: {
     color: '#fff',
     fontSize: 17,

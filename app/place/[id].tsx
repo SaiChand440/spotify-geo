@@ -9,10 +9,14 @@ import {
   ScrollView,
   StyleSheet,
   TextInput,
+  View,
 } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useThemeColor } from '@/hooks/use-theme-color';
 import { getCurrentPosition } from '@/src/location/position';
 import { getPlace, savePlace, deletePlace, createPlace } from '@/src/places/store';
 import { getDevices, type SpotifyDevice } from '@/src/spotify/api';
@@ -27,6 +31,12 @@ export default function PlaceEditScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [gettingLocation, setGettingLocation] = useState(false);
+  const colorScheme = useColorScheme();
+  const surface = useThemeColor({}, 'surface');
+  const border = useThemeColor({}, 'border');
+  const textSecondary = useThemeColor({}, 'textSecondary');
+  const inputBg = useThemeColor({}, 'inputBg');
+  const tint = useThemeColor({}, 'tint');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -95,7 +105,6 @@ export default function PlaceEditScreen() {
     ]);
   }
 
-  // ~5m in degrees at mid-latitudes
   const NUDGE_LAT = 0.000045;
   const NUDGE_LNG = 0.00006;
 
@@ -137,122 +146,168 @@ export default function PlaceEditScreen() {
   if (loading || !place) {
     return (
       <ThemedView style={styles.centered}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={tint} />
       </ThemedView>
     );
   }
 
+  const sectionTitle = [styles.sectionTitle, { color: textSecondary }];
+  const inputStyle = [
+    styles.input,
+    { backgroundColor: inputBg, borderColor: border, color: Colors[colorScheme ?? 'light'].text },
+  ];
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.flex}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        <ThemedText style={styles.label}>Name</ThemedText>
+      style={[styles.flex, { backgroundColor: Colors[colorScheme ?? 'light'].background }]}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled">
+        <ThemedText style={sectionTitle}>Name</ThemedText>
         <TextInput
-          style={styles.input}
+          style={inputStyle}
           value={place.name}
           onChangeText={(t) => update({ name: t })}
           placeholder="e.g. Home"
-          placeholderTextColor="#888"
+          placeholderTextColor={textSecondary}
         />
-        <ThemedText style={styles.label}>WiFi SSID (optional)</ThemedText>
+
+        <ThemedText style={sectionTitle}>WiFi SSID (optional)</ThemedText>
         <TextInput
-          style={styles.input}
+          style={inputStyle}
           value={place.wifi_ssid ?? ''}
           onChangeText={(t) => update({ wifi_ssid: t.trim() || null })}
           placeholder="Network name"
-          placeholderTextColor="#888"
+          placeholderTextColor={textSecondary}
           autoCapitalize="none"
         />
-        <ThemedText style={styles.label}>Geofence (optional)</ThemedText>
-        <ThemedText style={styles.hint}>Stand in this room, then tap to use your current location as the centre.</ThemedText>
+
+        <ThemedText style={sectionTitle}>Geofence (optional)</ThemedText>
+        <ThemedText style={[styles.hint, { color: textSecondary }]}>
+          Stand in this room, then tap to use your current location as the centre.
+        </ThemedText>
         <Pressable
           onPress={handleUseCurrentLocation}
           disabled={gettingLocation}
-          style={[styles.useLocationButton, gettingLocation && styles.useLocationButtonDisabled]}>
-          <ThemedText style={styles.useLocationButtonText}>
+          style={({ pressed }) => [
+            styles.useLocationButton,
+            { borderColor: tint },
+            gettingLocation && styles.useLocationButtonDisabled,
+            pressed && { opacity: 0.9 },
+          ]}>
+          <ThemedText style={[styles.useLocationButtonText, { color: tint }]}>
             {gettingLocation ? 'Getting location…' : 'Use current location'}
           </ThemedText>
         </Pressable>
-        <ThemedText style={styles.hint}>Or enter latitude, longitude, radius (m)</ThemedText>
+        <ThemedText style={[styles.hint, { color: textSecondary }]}>
+          Or enter latitude, longitude, radius (m)
+        </ThemedText>
         {(place.geofence_lat != null && place.geofence_lng != null) && (
-          <ThemedView style={styles.nudgeRow}>
-            <ThemedText style={styles.nudgeLabel}>Nudge centre ~5m</ThemedText>
-            <ThemedView style={styles.nudgeButtons}>
-              <Pressable onPress={() => nudgeCenter('N')} style={styles.nudgeBtn}>
-                <ThemedText style={styles.nudgeBtnText}>N</ThemedText>
-              </Pressable>
-              <Pressable onPress={() => nudgeCenter('S')} style={styles.nudgeBtn}>
-                <ThemedText style={styles.nudgeBtnText}>S</ThemedText>
-              </Pressable>
-              <Pressable onPress={() => nudgeCenter('E')} style={styles.nudgeBtn}>
-                <ThemedText style={styles.nudgeBtnText}>E</ThemedText>
-              </Pressable>
-              <Pressable onPress={() => nudgeCenter('W')} style={styles.nudgeBtn}>
-                <ThemedText style={styles.nudgeBtnText}>W</ThemedText>
-              </Pressable>
-            </ThemedView>
-          </ThemedView>
+          <View style={styles.nudgeRow}>
+            <ThemedText style={[styles.nudgeLabel, { color: textSecondary }]}>Nudge centre ~5m</ThemedText>
+            <View style={styles.nudgeButtons}>
+              {(['N', 'S', 'E', 'W'] as const).map((dir) => (
+                <Pressable
+                  key={dir}
+                  onPress={() => nudgeCenter(dir)}
+                  style={({ pressed }) => [
+                    styles.nudgeBtn,
+                    { backgroundColor: surface, borderColor: border },
+                    pressed && { opacity: 0.8 },
+                  ]}>
+                  <ThemedText style={styles.nudgeBtnText}>{dir}</ThemedText>
+                </Pressable>
+              ))}
+            </View>
+          </View>
         )}
-        <ThemedView style={styles.row}>
+        <View style={styles.row}>
           <TextInput
-            style={[styles.input, styles.inputSmall]}
+            style={[inputStyle, styles.inputSmall]}
             value={place.geofence_lat != null ? String(place.geofence_lat) : ''}
             onChangeText={(t) => update({ geofence_lat: t ? Number(t) : null })}
             placeholder="Lat"
-            placeholderTextColor="#888"
+            placeholderTextColor={textSecondary}
             keyboardType="numbers-and-punctuation"
           />
           <TextInput
-            style={[styles.input, styles.inputSmall]}
+            style={[inputStyle, styles.inputSmall]}
             value={place.geofence_lng != null ? String(place.geofence_lng) : ''}
             onChangeText={(t) => update({ geofence_lng: t ? Number(t) : null })}
             placeholder="Lng"
-            placeholderTextColor="#888"
+            placeholderTextColor={textSecondary}
             keyboardType="numbers-and-punctuation"
           />
           <TextInput
-            style={[styles.input, styles.inputSmall]}
+            style={[inputStyle, styles.inputSmall]}
             value={place.geofence_radius_m != null ? String(place.geofence_radius_m) : ''}
             onChangeText={(t) => update({ geofence_radius_m: t ? Number(t) : null })}
             placeholder="m"
-            placeholderTextColor="#888"
+            placeholderTextColor={textSecondary}
             keyboardType="number-pad"
           />
-        </ThemedView>
-        <ThemedText style={styles.label}>Spotify device</ThemedText>
-        <ThemedText style={styles.hint}>Choose the device for this place</ThemedText>
+        </View>
+
+        <ThemedText style={sectionTitle}>Spotify device</ThemedText>
+        <ThemedText style={[styles.hint, { color: textSecondary }]}>
+          Choose the device for this place
+        </ThemedText>
         {devices.length === 0 ? (
-          <ThemedText style={styles.muted}>No devices available. Open Spotify on a device first.</ThemedText>
+          <ThemedText style={[styles.muted, { color: textSecondary }]}>
+            No devices available. Open Spotify on a device first.
+          </ThemedText>
         ) : (
           devices.map((d) => (
             <Pressable
               key={d.id}
               onPress={() => update({ preferred_device_name: d.name })}
-              style={[
+              style={({ pressed }) => [
                 styles.deviceRow,
-                place.preferred_device_name === d.name && styles.deviceRowSelected,
+                { backgroundColor: surface, borderColor: border },
+                place.preferred_device_name === d.name && {
+                  borderColor: tint,
+                  backgroundColor: colorScheme === 'dark' ? 'rgba(45,212,191,0.12)' : 'rgba(13,148,136,0.08)',
+                },
+                pressed && { opacity: 0.9 },
               ]}>
-              <ThemedText>{d.name}</ThemedText>
-              <ThemedText style={styles.deviceType}>{d.type}</ThemedText>
+              <ThemedText type="defaultSemiBold">{d.name}</ThemedText>
+              <ThemedText style={[styles.deviceType, { color: textSecondary }]}>{d.type}</ThemedText>
             </Pressable>
           ))
         )}
-        <ThemedView style={styles.actions}>
+
+        <View style={styles.actions}>
           <Pressable
             onPress={handleSave}
             disabled={saving}
-            style={[styles.button, styles.primary]}>
+            style={({ pressed }) => [
+              styles.button,
+              styles.primary,
+              { backgroundColor: tint },
+              pressed && { opacity: 0.88 },
+            ]}>
             <ThemedText style={styles.primaryButtonText}>
               {saving ? 'Saving…' : 'Save'}
             </ThemedText>
           </Pressable>
           {!isNew && (
-            <Pressable onPress={handleDelete} style={[styles.button, styles.danger]}>
-              <ThemedText style={styles.dangerButtonText}>Delete place</ThemedText>
+            <Pressable
+              onPress={handleDelete}
+              style={({ pressed }) => [
+                styles.button,
+                styles.danger,
+                { borderColor: Colors[colorScheme ?? 'light'].error },
+                pressed && { opacity: 0.9 },
+              ]}>
+              <ThemedText style={[styles.dangerButtonText, { color: Colors[colorScheme ?? 'light'].error }]}>
+                Delete place
+              </ThemedText>
             </Pressable>
           )}
-        </ThemedView>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -262,55 +317,58 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   scroll: { flex: 1 },
-  scrollContent: { padding: 16, paddingBottom: 40 },
-  label: { fontWeight: '600', marginBottom: 6, marginTop: 12 },
-  hint: { fontSize: 12, opacity: 0.8, marginBottom: 6 },
-  muted: { fontSize: 14, opacity: 0.7, marginVertical: 8 },
+  scrollContent: { padding: Spacing.lg, paddingBottom: 48 },
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: Spacing.sm,
+    marginTop: Spacing.lg,
+  },
+  hint: { fontSize: 13, marginBottom: Spacing.sm },
+  muted: { fontSize: 14, marginVertical: Spacing.sm },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    padding: 12,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: 14,
     fontSize: 16,
     minHeight: 48,
   },
-  inputSmall: { flex: 1, minWidth: 80 },
+  inputSmall: { flex: 1, minWidth: 72 },
   useLocationButton: {
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#0a7ea4',
-    marginBottom: 12,
+    padding: 14,
+    borderRadius: Radius.md,
+    borderWidth: 2,
+    marginBottom: Spacing.md,
     alignItems: 'center',
   },
   useLocationButtonDisabled: { opacity: 0.6 },
-  useLocationButtonText: { color: '#0a7ea4', fontWeight: '600' },
-  nudgeRow: { marginBottom: 12 },
-  nudgeLabel: { fontSize: 12, opacity: 0.8, marginBottom: 6 },
-  nudgeButtons: { flexDirection: 'row', gap: 8 },
+  useLocationButtonText: { fontWeight: '600', fontSize: 15 },
+  nudgeRow: { marginBottom: Spacing.md },
+  nudgeLabel: { fontSize: 12, marginBottom: 6 },
+  nudgeButtons: { flexDirection: 'row', gap: Spacing.sm },
   nudgeBtn: {
     padding: 10,
     minWidth: 44,
     alignItems: 'center',
-    borderRadius: 8,
+    borderRadius: Radius.sm,
     borderWidth: 1,
-    borderColor: '#ccc',
   },
   nudgeBtnText: { fontWeight: '600', fontSize: 14 },
-  row: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  row: { flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.md },
   deviceRow: {
-    padding: 12,
-    borderRadius: 8,
+    padding: Spacing.lg,
+    borderRadius: Radius.md,
     borderWidth: 1,
-    borderColor: '#ccc',
-    marginBottom: 8,
+    marginBottom: Spacing.sm,
   },
-  deviceRowSelected: { borderColor: '#0a7ea4', backgroundColor: 'rgba(10,126,164,0.1)' },
-  deviceType: { fontSize: 12, opacity: 0.7, marginTop: 2 },
-  actions: { marginTop: 24, gap: 12 },
-  button: { padding: 14, borderRadius: 10, alignItems: 'center' },
-  primary: { backgroundColor: '#0a7ea4' },
-  primaryButtonText: { color: '#fff', fontWeight: '600' },
-  danger: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#c00' },
-  dangerButtonText: { color: '#c00', fontWeight: '600' },
+  deviceType: { fontSize: 13, marginTop: 2 },
+  actions: { marginTop: Spacing.xxl, gap: Spacing.md },
+  button: { padding: 14, borderRadius: Radius.md, alignItems: 'center' },
+  primary: {},
+  primaryButtonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
+  danger: { backgroundColor: 'transparent', borderWidth: 2 },
+  dangerButtonText: { fontWeight: '600', fontSize: 16 },
 });

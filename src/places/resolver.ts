@@ -1,5 +1,5 @@
-import { isInsideGeofence, distanceMeters } from '@/src/location/geofence';
-import { getLastKnownPosition } from '@/src/location/position';
+import { distanceMeters, isInsideGeofence } from '@/src/location/geofence';
+import { getCurrentPosition } from '@/src/location/position';
 import { getCurrentSSID } from '@/src/location/wifi';
 import { getAllPlaces } from './store';
 import type { Place } from './types';
@@ -13,9 +13,10 @@ export async function resolveCurrentPlace(): Promise<Place | null> {
   const places = await getAllPlaces();
   if (places.length === 0) return null;
 
-  const [ssid, coords] = await Promise.all([getCurrentSSID(), getLastKnownPosition()]);
+  const [ssid, coords] = await Promise.all([getCurrentSSID(), getCurrentPosition({ highAccuracy: true })]);
 
   if (coords) {
+    console.log('coords', coords);
     const withGeofence = places.filter(
       (p) =>
         p.geofence_lat != null &&
@@ -32,8 +33,13 @@ export async function resolveCurrentPlace(): Promise<Place | null> {
         p.geofence_radius_m!
       )
     );
-    if (containing.length === 1) return containing[0];
+    console.log('containing', containing);
+    if (containing.length === 1) {
+      console.log('returning containing[0]', containing[0]);
+      return containing[0];
+    }
     if (containing.length > 1) {
+      console.log('returning closest', containing[0]);
       const first = containing[0];
       const closest = containing.reduce(
         (best, p) => {
@@ -55,6 +61,7 @@ export async function resolveCurrentPlace(): Promise<Place | null> {
           ),
         }
       );
+      console.log('returning closest.place', closest.place);
       return closest.place;
     }
   }
